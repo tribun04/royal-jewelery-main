@@ -1,0 +1,16 @@
+node_modules/
+dist/
+
+.env*
+!.env.example
+server/.env.example
+
+*.db
+*.sqlite
+*.sqlite3
+
+*.log
+.DS_Store
+
+server/generated/
+*.tmp

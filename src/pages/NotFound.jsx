@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom'
+export default function NotFound(){return <main className="page-container not-found"><p className="eyebrow">404 / PAGE NOT FOUND</p><h1>Kjo faqe nuk u <em>gjend.</em></h1><Link to="/" className="button-dark">Kthehu në ballinë</Link></main>}

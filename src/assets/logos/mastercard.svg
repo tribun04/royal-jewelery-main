@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 56" role="img" aria-labelledby="title">
+  <title id="title">Mastercard</title>
+  <rect x="1" y="1" width="88" height="54" rx="5" fill="#fff"/>
+  <circle cx="38" cy="24" r="14" fill="#eb001b"/>
+  <circle cx="52" cy="24" r="14" fill="#f79e1b"/>
+  <path d="M45 13.9a14 14 0 0 1 0 20.2 14 14 0 0 1 0-20.2" fill="#ff5f00"/>
+  <text x="45" y="47" text-anchor="middle" fill="#252525" font-family="Arial,sans-serif" font-size="8" font-weight="700">mastercard</text>
+</svg>
