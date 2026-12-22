@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client'
+const GOOGLE_STATE_KEY = '__royalGoogleIdentityState'
 
 function loadScript(id, source) {
   return new Promise((resolve, reject) => {
     const existing = document.getElementById(id)
 
-    if (existing?.dataset.loaded === 'true') return resolve()
+    if (existing?.dataset.loaded === 'true' && window.google?.accounts?.id) {
+      return resolve()
+    }
 
     const script = existing || Object.assign(document.createElement('script'), {
       id,
@@ -17,14 +20,14 @@ function loadScript(id, source) {
       defer: true
     })
 
-    script.onload = () => {
+    script.addEventListener('load', () => {
       script.dataset.loaded = 'true'
       resolve()
-    }
+    }, { once: true })
 
-    script.onerror = () => reject(
-      new Error('Could not load Google Identity Services.')
-    )
+    script.addEventListener('error', () => {
+      reject(new Error('Could not load Google Identity Services.'))
+    }, { once: true })
 
     if (!existing) document.head.appendChild(script)
   })
@@ -37,11 +40,7 @@ function nonce() {
 
 function GoogleIcon() {
   return (
-    <svg
-      className="h-5 w-5 shrink-0"
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-    >
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
       <path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.4H24v8.3h11a9.4 9.4 0 0 1-4.1 6.2v5.2h6.7c3.9-3.6 6-8.9 6-15.3Z"/>
       <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.2c-1.8 1.2-4 2-6.8 2-5.2 0-9.6-3.5-11.2-8.2H5.9v5.3A20 20 0 0 0 24 44Z"/>
       <path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 18l6.9-5.3Z"/>
@@ -62,32 +61,26 @@ export default function SocialLogin({ onLogin }) {
 
   const copy = language === 'de'
     ? {
-        with: 'ODER WEITER MIT',
         google: 'Mit Google fortfahren',
         googleMissing: 'Google-Anmeldung benötigt eine OAuth-Web-Client-ID für diese Website.',
-        progress: 'Anmeldung läuft…',
-        email: 'ODER MIT E-MAIL'
+        progress: 'Anmeldung läuft…'
       }
     : language === 'fr'
       ? {
-          with: 'OU CONTINUER AVEC',
           google: 'Continuer avec Google',
           googleMissing: 'La connexion Google nécessite un identifiant client OAuth Web pour ce site.',
-          progress: 'Connexion en cours…',
-          email: 'OU AVEC E-MAIL'
+          progress: 'Connexion en cours…'
         }
       : language === 'en'
         ? {
             google: 'Continue with Google',
             googleMissing: 'Google sign-in needs a Web OAuth client ID for this website.',
-            progress: 'Signing in…',
+            progress: 'Signing in…'
           }
         : {
-            with: 'OSE VAZHDO ME',
             google: 'Vazhdo me Google',
             googleMissing: 'Hyrja me Google kërkon një OAuth Web Client ID për këtë faqe.',
-            progress: 'Duke hyrë…',
-            email: 'OSE ME EMAIL'
+            progress: 'Duke hyrë…'
           }
 
   useEffect(() => {
@@ -98,36 +91,71 @@ export default function SocialLogin({ onLogin }) {
     if (!googleClientId || !googleMount.current) return
 
     let active = true
+    const handlerId = {}
+    const requestNonce = nonce()
 
     loadScript('google-identity-services', GOOGLE_SCRIPT)
       .then(() => {
         if (!active || !window.google?.accounts?.id) return
 
-        const requestNonce = nonce()
+        let state = window[GOOGLE_STATE_KEY]
 
-        window.google.accounts.id.initialize({
-          client_id: googleClientId,
-          nonce: requestNonce,
-
-          callback: async response => {
-            if (!response.credential) return
-
-            setBusy(true)
-            setError('')
-
-            try {
-              await onLoginRef.current(
-                'google',
-                response.credential,
-                requestNonce
-              )
-            } catch (err) {
-              setError(err.message)
-            } finally {
-              setBusy(false)
-            }
+        if (!state) {
+          state = {
+            initialized: false,
+            clientId: null,
+            handler: null
           }
-        })
+
+          window[GOOGLE_STATE_KEY] = state
+        }
+
+        state.handler = {
+          id: handlerId,
+          requestNonce,
+          onLogin: onLoginRef.current,
+          setBusy,
+          setError
+        }
+
+        if (!state.initialized) {
+          window.google.accounts.id.initialize({
+            client_id: googleClientId,
+
+            callback: async response => {
+              const current = window[GOOGLE_STATE_KEY]?.handler
+
+              if (!response.credential || !current) return
+
+              current.setBusy(true)
+              current.setError('')
+
+              try {
+                await current.onLogin(
+                  'google',
+                  response.credential,
+                  current.requestNonce
+                )
+              } catch (err) {
+                current.setError(err.message || 'Google sign-in failed.')
+              } finally {
+                current.setBusy(false)
+              }
+            }
+          })
+
+          state.initialized = true
+          state.clientId = googleClientId
+        }
+
+        if (state.clientId !== googleClientId) {
+          setError('Google Client ID changed. Please reload the page.')
+          return
+        }
+
+        if (!active || !googleMount.current) return
+
+        googleMount.current.innerHTML = ''
 
         window.google.accounts.id.renderButton(
           googleMount.current,
@@ -142,25 +170,33 @@ export default function SocialLogin({ onLogin }) {
           }
         )
       })
-      .catch(err => setError(err.message))
+      .catch(err => {
+        if (active) setError(err.message)
+      })
 
     return () => {
       active = false
+
+      const state = window[GOOGLE_STATE_KEY]
+
+      if (state?.handler?.id === handlerId) {
+        state.handler = null
+      }
+
+      if (googleMount.current) {
+        googleMount.current.innerHTML = ''
+      }
     }
   }, [googleClientId, language])
 
   return (
     <div className="mx-auto mb-[17px] w-full max-w-[420px]">
-
-
-
-      {/* Google button */}
       <div className="my-[13px] flex w-full justify-center">
         {googleClientId ? (
           <div
             ref={googleMount}
             aria-label={copy.google}
-            className={`flex min-h-[44px] w-full justify-center overflow-hidden rounded-[3px]  bg-white p-[2px] transition-opacity ${
+            className={`flex min-h-[44px] w-full justify-center overflow-hidden rounded-[3px] bg-white p-[2px] transition-opacity ${
               busy ? 'pointer-events-none opacity-60' : ''
             }`}
           />
@@ -177,7 +213,6 @@ export default function SocialLogin({ onLogin }) {
         )}
       </div>
 
-      {/* Loading state */}
       {busy && (
         <p
           className="my-[9px] flex items-center justify-center gap-2 text-center text-[10px] text-[#9b805b]"
@@ -188,7 +223,6 @@ export default function SocialLogin({ onLogin }) {
         </p>
       )}
 
-      {/* Error message */}
       {error && (
         <div
           className="my-[9px] rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-center text-[10px] leading-relaxed text-red-600"
@@ -197,9 +231,6 @@ export default function SocialLogin({ onLogin }) {
           {error}
         </div>
       )}
-
-   
-
     </div>
   )
 }
