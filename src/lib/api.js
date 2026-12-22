@@ -1,6 +1,9 @@
 
 const API_BASE =
-  import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+  import.meta.env.VITE_API_URL ||
+  (window.location.hostname === 'localhost'
+    ? 'http://localhost:4000/api'
+    : '/api')
 
 export const TOKEN_KEYS = {
   customer: 'royal-customer-token',

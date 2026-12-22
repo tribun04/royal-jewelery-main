@@ -3,7 +3,11 @@ import { useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { LockKeyhole, Eye, EyeOff, CheckCircle2 } from 'lucide-react'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (window.location.hostname === 'localhost'
+    ? 'http://localhost:4000/api'
+    : '/api')
 
 export default function ResetPassword() {
   const [params] = useSearchParams()
