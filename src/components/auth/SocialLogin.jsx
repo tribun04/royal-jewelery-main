@@ -5,31 +5,35 @@ import { useLanguage } from '../../context/LanguageContext'
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client'
 const GOOGLE_STATE_KEY = '__royalGoogleIdentityState'
 
-function loadScript(id, source) {
+function loadScript() {
   return new Promise((resolve, reject) => {
-    const existing = document.getElementById(id)
+    if (window.google?.accounts?.id) return resolve()
 
-    if (existing?.dataset.loaded === 'true' && window.google?.accounts?.id) {
-      return resolve()
+    let script = document.getElementById('google-identity-services')
+
+    if (script?.dataset.loading === 'true') {
+      script.addEventListener('load', resolve, { once: true })
+      script.addEventListener('error', () => reject(new Error('Could not load Google Identity Services.')), { once: true })
+      return
     }
 
-    const script = existing || Object.assign(document.createElement('script'), {
-      id,
-      src: source,
-      async: true,
-      defer: true
-    })
+    if (!script) {
+      script = document.createElement('script')
+      script.id = 'google-identity-services'
+      script.src = GOOGLE_SCRIPT
+      script.async = true
+      script.defer = true
+      script.dataset.loading = 'true'
 
-    script.addEventListener('load', () => {
-      script.dataset.loaded = 'true'
-      resolve()
-    }, { once: true })
+      script.onload = () => {
+        script.dataset.loading = 'false'
+        resolve()
+      }
 
-    script.addEventListener('error', () => {
-      reject(new Error('Could not load Google Identity Services.'))
-    }, { once: true })
+      script.onerror = () => reject(new Error('Could not load Google Identity Services.'))
 
-    if (!existing) document.head.appendChild(script)
+      document.head.appendChild(script)
+    }
   })
 }
 
@@ -55,6 +59,7 @@ export default function SocialLogin({ onLogin }) {
 
   const googleMount = useRef(null)
   const onLoginRef = useRef(onLogin)
+  const mountedRef = useRef(true)
 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -88,13 +93,13 @@ export default function SocialLogin({ onLogin }) {
   }, [onLogin])
 
   useEffect(() => {
+    mountedRef.current = true
+
     if (!googleClientId || !googleMount.current) return
 
     let active = true
-    const handlerId = {}
-    const requestNonce = nonce()
 
-    loadScript('google-identity-services', GOOGLE_SCRIPT)
+    loadScript()
       .then(() => {
         if (!active || !window.google?.accounts?.id) return
 
@@ -104,18 +109,14 @@ export default function SocialLogin({ onLogin }) {
           state = {
             initialized: false,
             clientId: null,
-            handler: null
+            callback: null
           }
 
           window[GOOGLE_STATE_KEY] = state
         }
 
-        state.handler = {
-          id: handlerId,
-          requestNonce,
-          onLogin: onLoginRef.current,
-          setBusy,
-          setError
+        if (state.clientId && state.clientId !== googleClientId) {
+          throw new Error('Google Client ID does not match the initialized client.')
         }
 
         if (!state.initialized) {
@@ -123,23 +124,23 @@ export default function SocialLogin({ onLogin }) {
             client_id: googleClientId,
 
             callback: async response => {
-              const current = window[GOOGLE_STATE_KEY]?.handler
+              const handler = window[GOOGLE_STATE_KEY]?.callback
 
-              if (!response.credential || !current) return
+              if (!response.credential || !handler) return
 
-              current.setBusy(true)
-              current.setError('')
+              handler.setBusy(true)
+              handler.setError('')
 
               try {
-                await current.onLogin(
+                await handler.onLogin(
                   'google',
                   response.credential,
-                  current.requestNonce
+                  handler.requestNonce
                 )
               } catch (err) {
-                current.setError(err.message || 'Google sign-in failed.')
+                handler.setError(err.message || 'Google sign-in failed.')
               } finally {
-                current.setBusy(false)
+                handler.setBusy(false)
               }
             }
           })
@@ -148,12 +149,14 @@ export default function SocialLogin({ onLogin }) {
           state.clientId = googleClientId
         }
 
-        if (state.clientId !== googleClientId) {
-          setError('Google Client ID changed. Please reload the page.')
-          return
-        }
-
         if (!active || !googleMount.current) return
+
+        state.callback = {
+          onLogin: onLoginRef.current,
+          requestNonce: null,
+          setBusy: value => mountedRef.current && setBusy(value),
+          setError: value => mountedRef.current && setError(value)
+        }
 
         googleMount.current.innerHTML = ''
 
@@ -176,12 +179,6 @@ export default function SocialLogin({ onLogin }) {
 
     return () => {
       active = false
-
-      const state = window[GOOGLE_STATE_KEY]
-
-      if (state?.handler?.id === handlerId) {
-        state.handler = null
-      }
 
       if (googleMount.current) {
         googleMount.current.innerHTML = ''
@@ -214,20 +211,14 @@ export default function SocialLogin({ onLogin }) {
       </div>
 
       {busy && (
-        <p
-          className="my-[9px] flex items-center justify-center gap-2 text-center text-[10px] text-[#9b805b]"
-          role="status"
-        >
+        <p className="my-[9px] flex items-center justify-center gap-2 text-center text-[10px] text-[#9b805b]" role="status">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#e2d9cc] border-t-[#a9854d]" />
           {copy.progress}
         </p>
       )}
 
       {error && (
-        <div
-          className="my-[9px] rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-center text-[10px] leading-relaxed text-red-600"
-          role="alert"
-        >
+        <div className="my-[9px] rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-center text-[10px] leading-relaxed text-red-600" role="alert">
           {error}
         </div>
       )}
