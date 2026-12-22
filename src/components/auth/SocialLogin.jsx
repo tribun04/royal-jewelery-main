@@ -109,6 +109,7 @@ export default function SocialLogin({ onLogin }) {
           state = {
             initialized: false,
             clientId: null,
+            requestNonce: nonce(),
             callback: null
           }
 
@@ -119,9 +120,14 @@ export default function SocialLogin({ onLogin }) {
           throw new Error('Google Client ID does not match the initialized client.')
         }
 
+        // Keep the nonce used to request Google's ID token alongside the
+        // callback state so the API can verify the same value in the token.
+        if (!state.requestNonce) state.requestNonce = nonce()
+
         if (!state.initialized) {
           window.google.accounts.id.initialize({
             client_id: googleClientId,
+            nonce: state.requestNonce,
 
             callback: async response => {
               const handler = window[GOOGLE_STATE_KEY]?.callback
@@ -153,7 +159,7 @@ export default function SocialLogin({ onLogin }) {
 
         state.callback = {
           onLogin: onLoginRef.current,
-          requestNonce: null,
+          requestNonce: state.requestNonce,
           setBusy: value => mountedRef.current && setBusy(value),
           setError: value => mountedRef.current && setError(value)
         }
