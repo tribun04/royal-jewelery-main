@@ -37,7 +37,7 @@ export function toStoreProduct(product) {
     product.discountPrice ?? product.regularPrice
 
   return {
-    // ID reale nga databaza Prisma
+    // ID reale i produktit nga databaza MySQL
     id: product.id,
     databaseId: product.id,
 
