@@ -1,4 +1,4 @@
-﻿# Royal Jewelry
+# Royal Jewelry
 
 React/Vite storefront with an Express API using direct MySQL queries through `mysql2`.
 
@@ -15,7 +15,7 @@ React/Vite storefront with an Express API using direct MySQL queries through `my
 
 Deploy the built frontend and the Node API as a Node.js application. Configure the hosting MySQL connection string as `DATABASE_URL` in the API environment; `127.0.0.1` refers to the hosting server, not your local XAMPP machine. Set `JWT_SECRET`, `FRONTEND_URL`, and `PORT` in the hosting environment. Run `npm run db:init` once against the hosting database, then `npm run db:seed` and `npm run admin:create` as needed. Route `/api/*` to the Node API; do not send API paths to the SPA fallback.
 
-The SQL schema is in `server/sql/schema.sql`. The API uses parameterized SQL via `mysql2`; Prisma is not used at runtime.
+The SQL schema is in `server/sql/schema.sql`. The API uses parameterized MySQL queries via `mysql2`.
 
 ## Build
 

@@ -1,4 +1,4 @@
-﻿import 'dotenv/config'
+import 'dotenv/config'
 import express from 'express'
 import path from 'node:path'
 import cors from 'cors'
@@ -6,7 +6,7 @@ import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { randomUUID, createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { pool, query, transaction } from './src/db.js'
 import { verifySocialIdentity } from './src/lib/social-auth.js'
 import { orderSchema, registerSchema, loginSchema, parse } from './src/lib/validation.js'
@@ -87,6 +87,30 @@ app.get('/api/admin/announcement',async(_req,res)=>{try{const [r]=await query('S
 app.get('/api/admin/contact-messages',async(_req,res)=>{try{res.json({messages:await query('SELECT * FROM ContactMessage ORDER BY createdAt DESC LIMIT 200')})}catch(e){sendError(res,e)}})
 app.get('/api/admin/audit-logs',async(_req,res)=>{try{res.json({logs:await query('SELECT l.*,a.email AS adminEmail FROM AuditLog l LEFT JOIN AdminUser a ON a.id=l.adminId ORDER BY l.createdAt DESC LIMIT 300')})}catch(e){sendError(res,e)}})
 
+app.put('/api/admin/store-settings',async(req,res)=>{try{const settings=req.body||{};for(const [key,value] of Object.entries(settings))await query('INSERT INTO StoreSetting(`key`,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[key,JSON.stringify(value)]);res.json({settings})}catch(e){sendError(res,e)}})
+app.put('/api/admin/announcement',async(req,res)=>{try{const value=JSON.stringify(req.body||{});await query('INSERT INTO StoreSetting(`key`,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',['announcement',value]);res.json({announcement:JSON.parse(value)})}catch(e){sendError(res,e)}})
+app.post('/api/admin/categories',async(req,res)=>{try{const name=String(req.body.name||'').trim(),slug=String(req.body.slug||name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));if(!name)return res.status(400).json({error:'Category name is required'});const category={id:id(),name,slug};await query('INSERT INTO Category(id,name,slug) VALUES(?,?,?)',[category.id,name,slug]);res.status(201).json({category})}catch(e){sendError(res,e)}})
+app.post('/api/admin/products',async(req,res)=>{try{const b=req.body;if(!b.sku||!b.slug||!b.name||!b.categoryId)return res.status(400).json({error:'SKU, slug, name and category are required'});const pid=id();await transaction(async c=>{await c.execute('INSERT INTO Product(id,sku,slug,name,description,categoryId,material,purity,weightGrams,color,regularPrice,discountPrice,stock,minStock,featured,newArrival,bestSeller,active) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',[pid,b.sku,b.slug,b.name,b.description||'',b.categoryId,b.material||null,b.purity||null,b.weightGrams||null,b.color||null,b.regularPrice,b.discountPrice??null,b.stock||0,b.minStock||1,!!b.featured,!!b.newArrival,!!b.bestSeller,b.active!==false]);for(const [i,img] of (b.images||[]).entries())await c.execute('INSERT INTO ProductImage(id,productId,url,alt,position) VALUES(?,?,?,?,?)',[id(),pid,img.url,img.alt||b.name,i]);if(b.stock)await c.execute("INSERT INTO InventoryMovement(id,productId,quantity,reason) VALUES(?,?,?,'INITIAL_STOCK')",[id(),pid,b.stock])});const [p]=await query('SELECT * FROM Product WHERE id=?',[pid]);res.status(201).json({product:p})}catch(e){sendError(res,e)}})
+app.patch('/api/admin/products/:id', async (req, res) => {
+  try {
+    const allowed = ['sku','slug','name','description','categoryId','material','purity','weightGrams','color','regularPrice','discountPrice','stock','minStock','featured','newArrival','bestSeller','active']
+    const pairs = Object.entries(req.body).filter(([key]) => allowed.includes(key))
+    if (pairs.length) await query(`UPDATE Product SET ${pairs.map(([key]) => `${key}=?`).join(',')} WHERE id=?`, [...pairs.map(([, value]) => value), req.params.id])
+    if (Array.isArray(req.body.images)) {
+      await query('DELETE FROM ProductImage WHERE productId=?', [req.params.id])
+      for (const [position, image] of req.body.images.entries()) await query('INSERT INTO ProductImage(id,productId,url,alt,position) VALUES(?,?,?,?,?)', [id(), req.params.id, image.url, image.alt || null, position])
+    }
+    const [product] = await query('SELECT * FROM Product WHERE id=?', [req.params.id])
+    if (!product) return res.status(404).json({ error: 'Product not found' })
+    res.json({ product })
+  } catch (error) { sendError(res, error) }
+})
+app.delete('/api/admin/products/:id',async(req,res)=>{try{await query('UPDATE Product SET active=0 WHERE id=?',[req.params.id]);res.json({archived:true})}catch(e){sendError(res,e)}})
+app.patch('/api/admin/orders/:id',async(req,res)=>{try{const b=req.body,fields=['CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','REFUNDED'];if(b.status&&!fields.includes(b.status))return res.status(400).json({error:'Invalid order status'});await transaction(async c=>{if(b.status)await c.execute('UPDATE `Order` SET status=?,paymentStatus=IF(?=\'REFUNDED\',\'REFUNDED\',paymentStatus) WHERE id=?',[b.status,b.status,req.params.id]);if(b.trackingNumber||b.courier||b.locationLatitude!==undefined||b.locationLongitude!==undefined)await c.execute('UPDATE Shipment SET trackingNumber=COALESCE(?,trackingNumber),courier=COALESCE(?,courier),locationLatitude=COALESCE(?,locationLatitude),locationLongitude=COALESCE(?,locationLongitude),locationLabel=COALESCE(?,locationLabel),locationUpdatedAt=UTC_TIMESTAMP(),status=COALESCE(?,status) WHERE orderId=?',[b.trackingNumber||null,b.courier||null,b.locationLatitude??null,b.locationLongitude??null,b.locationLabel||null,b.status?.toLowerCase()||null,req.params.id])});const [order]=await query('SELECT * FROM `Order` WHERE id=?',[req.params.id]);if(!order)return res.status(404).json({error:'Order not found'});res.json({order})}catch(e){sendError(res,e)}})
+app.patch('/api/admin/orders/:id/payment',async(req,res)=>{try{await transaction(async c=>{await c.execute('UPDATE Payment SET status=? WHERE orderId=?',[req.body.status,req.params.id]);await c.execute('UPDATE `Order` SET paymentStatus=?,status=IF(?=\'PAID\',\'CONFIRMED\',status) WHERE id=?',[req.body.status,req.body.status,req.params.id])});res.json({updated:true})}catch(e){sendError(res,e)}})
+app.get('/api/admin/inventory',async(_req,res)=>{try{res.json({products:await query('SELECT id,sku,name,stock,minStock,active FROM Product WHERE active=1 ORDER BY stock,name')})}catch(e){sendError(res,e)}})
+app.patch('/api/admin/inventory/:id',async(req,res)=>{try{const stock=Number(req.body.stock);if(!Number.isInteger(stock)||stock<0)return res.status(400).json({error:'Stock must be a nonnegative integer'});await transaction(async c=>{const [r]=await c.execute('SELECT stock FROM Product WHERE id=? FOR UPDATE',[req.params.id]);if(!r.length)throw Object.assign(new Error('Product not found'),{status:404});const diff=stock-r[0].stock;await c.execute('UPDATE Product SET stock=? WHERE id=?',[stock,req.params.id]);await c.execute('INSERT INTO InventoryMovement(id,productId,quantity,reason) VALUES(?,?,?,?)',[id(),req.params.id,diff,String(req.body.reason||'MANUAL_ADJUSTMENT').slice(0,100)])});res.json({updated:true})}catch(e){sendError(res,e)}})
+app.patch('/api/admin/contact-messages/:id/read',async(req,res)=>{try{await query("UPDATE ContactMessage SET status='read' WHERE id=?",[req.params.id]);res.json({updated:true})}catch(e){sendError(res,e)}})
 app.get('/sitemap.xml',async(_req,res)=>{try{const [products,posts]=await Promise.all([query('SELECT sku,updatedAt FROM Product WHERE active=1'),query('SELECT slug,updatedAt FROM BlogPost WHERE published=1')]);const paths=['/','/shop','/categories','/new-arrivals','/best-sellers','/offers','/blog','/about','/contact','/faq','/shipping','/returns','/privacy','/terms'];const urls=[...paths.map(p=>`${siteOrigin}${p}`),...products.map(p=>`${siteOrigin}/product/${encodeURIComponent(p.sku)}`),...posts.map(p=>`${siteOrigin}/blog/${encodeURIComponent(p.slug)}`)];res.type('application/xml').send(`<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u=>`<url><loc>${u}</loc></url>`).join('')}</urlset>`)}catch(e){sendError(res,e)}})
 app.get('/robots.txt',(_req,res)=>res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${siteOrigin}/sitemap.xml\n`))
 const frontendDist=path.resolve(process.cwd(),'../dist');app.use(express.static(frontendDist,{index:false}));app.get('*',(req,res,next)=>req.path.startsWith('/api/')?res.status(404).json({error:'API route not found'}):res.sendFile(path.join(frontendDist,'index.html'),e=>e&&next(e)))
