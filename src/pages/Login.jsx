@@ -19,7 +19,6 @@ import {
 
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
-import SocialLogin from '../components/auth/SocialLogin'
 
 const translations = {
   en: {
@@ -44,7 +43,6 @@ const translations = {
     signUp: 'Sign up',
     signIn: 'Sign in',
     secure: 'YOUR ACCOUNT IS SECURE',
-    social: 'OR CONTINUE WITH',
     welcome: 'Your journey to timeless elegance starts here.',
     forgot: 'Forgot password?',
     forgotTitle: 'Forgot your password?',
@@ -78,7 +76,6 @@ const translations = {
     signUp: 'Registrieren',
     signIn: 'Anmelden',
     secure: 'DEIN KONTO IST GESCHÜTZT',
-    social: 'ODER WEITER MIT',
     welcome: 'Deine Reise zu zeitloser Eleganz beginnt hier.',
     forgot: 'Passwort vergessen?',
     forgotTitle: 'Passwort vergessen?',
@@ -112,7 +109,6 @@ const translations = {
     signUp: 'S’inscrire',
     signIn: 'Se connecter',
     secure: 'VOTRE COMPTE EST SÉCURISÉ',
-    social: 'OU CONTINUER AVEC',
     welcome: 'Votre voyage vers une élégance intemporelle commence ici.',
     forgot: 'Mot de passe oublié ?',
     forgotTitle: 'Mot de passe oublié ?',
@@ -146,7 +142,6 @@ const translations = {
     signUp: 'Regjistrohu',
     signIn: 'Hyr',
     secure: 'LLOGARIA JOTE ËSHTË E SIGURUAR',
-    social: 'OSE VAZHDO ME',
     welcome: 'Udhëtimi yt drejt elegancës fillon këtu.',
     forgot: 'Ke harruar fjalëkalimin?',
     forgotTitle: 'Ke harruar fjalëkalimin?',
@@ -160,7 +155,7 @@ const translations = {
 }
 
 export default function Login({ mode = 'login' }) {
-  const { customer, login, register, socialLogin } = useAuth()
+  const { customer, login, register } = useAuth()
   const { language } = useLanguage()
 
   const navigate = useNavigate()
@@ -220,25 +215,6 @@ export default function Login({ mode = 'login' }) {
       })
     } catch (err) {
       setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // Google login
-  const submitSocial = async (provider, idToken, nonce, name) => {
-    setBusy(true)
-    setError('')
-
-    try {
-      await socialLogin(provider, idToken, nonce, name)
-
-      navigate(location.state?.from || '/account', {
-        replace: true
-      })
-    } catch (err) {
-      setError(err.message)
-      throw err
     } finally {
       setBusy(false)
     }
@@ -352,23 +328,6 @@ export default function Login({ mode = 'login' }) {
                 {isRegister ? t.registerIntro : t.loginIntro}
               </p>
             </div>
-
-            {/* GOOGLE LOGIN */}
-            {!isRegister && (
-              <>
-                <div className="mb-7">
-                  <SocialLogin onLogin={submitSocial} />
-                </div>
-
-                <div className="mb-7 flex items-center gap-4">
-                  <div className="h-px flex-1 bg-[#eee9e1]" />
-                  <span className="text-[9px] font-semibold tracking-[2px] text-[#a49a8d]">
-                    {t.social}
-                  </span>
-                  <div className="h-px flex-1 bg-[#eee9e1]" />
-                </div>
-              </>
-            )}
 
             {/* LOGIN / REGISTER FORM */}
             {!forgotMode ? (
