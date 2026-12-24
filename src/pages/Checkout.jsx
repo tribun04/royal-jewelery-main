@@ -21,6 +21,7 @@ import { useToast } from '../context/ToastContext'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
+import { normalizeProductConfiguration } from '../lib/productConfiguration'
 
 const FREE_SHIPPING_LIMIT = 100
 
@@ -115,6 +116,7 @@ const translations = {
     emptyCartError: 'Your cart is empty.',
     invalidProduct: 'Product "{name}" does not have a valid ID or SKU.',
     invalidQuantity: 'The quantity for "{name}" is invalid.',
+    invalidDesignReference: 'A custom design reference must be a valid web link. Remove the item from your bag or correct its reference in the design studio.',
     serverError: 'The server did not return an order confirmation.',
     paymentUrlError: 'A secure card payment link could not be created.',
     genericError: 'Your order could not be submitted. Please try again.',
@@ -198,6 +200,7 @@ const translations = {
     emptyCartError: 'Dein Warenkorb ist leer.',
     invalidProduct: 'Das Produkt "{name}" hat keine gültige ID oder SKU.',
     invalidQuantity: 'Die Menge für "{name}" ist ungültig.',
+    invalidDesignReference: 'Der Designverweis muss ein gültiger Weblink sein. Entferne den Artikel aus dem Warenkorb oder korrigiere den Link im Designstudio.',
     serverError: 'Der Server hat keine Bestellbestätigung zurückgegeben.',
     paymentUrlError: 'Der sichere Zahlungslink konnte nicht erstellt werden.',
     genericError: 'Deine Bestellung konnte nicht gesendet werden. Bitte versuche es erneut.',
@@ -281,6 +284,7 @@ const translations = {
     emptyCartError: 'Votre panier est vide.',
     invalidProduct: 'Le produit "{name}" ne possède pas d’identifiant ou de SKU valide.',
     invalidQuantity: 'La quantité du produit "{name}" est invalide.',
+    invalidDesignReference: 'La référence de création doit être un lien web valide. Retirez l’article du panier ou corrigez le lien dans l’atelier.',
     serverError: 'Le serveur n’a pas renvoyé de confirmation de commande.',
     paymentUrlError: 'Le lien sécurisé de paiement par carte n’a pas pu être créé.',
     genericError: 'Votre commande n’a pas pu être envoyée. Veuillez réessayer.',
@@ -518,11 +522,7 @@ export default function Checkout() {
           quantity,
           ...(item.configuration
             ? {
-                configuration: Object.fromEntries(
-                  Object.entries(item.configuration).filter(
-                    ([, value]) => value !== ''
-                  )
-                )
+                configuration: normalizeProductConfiguration(item.configuration)
               }
             : {}),
           ...(item.variantId
@@ -573,7 +573,7 @@ export default function Checkout() {
     } catch (err) {
       console.error('Royal Jewelry checkout error:', err)
 
-      setError(err.message || t.genericError)
+      setError(err.message === 'INVALID_DESIGN_REFERENCE' ? t.invalidDesignReference : err.message || t.genericError)
     } finally {
       setSubmitting(false)
     }

@@ -1,34 +1,35 @@
 import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import Header from './components/layout/Header'
 import Footer from './components/layout/Footer'
-import Home from './pages/Home'
-import Shop from './pages/Shop'
-import ProductDetails from './pages/ProductDetails'
-import Cart from './pages/Cart'
-import Checkout from './pages/Checkout'
-import Wishlist from './pages/Wishlist'
-import AdminDashboard from './pages/AdminDashboard'
-import NotFound from './pages/NotFound'
-import InformationPage from './pages/InformationPage'
-import Contact from './pages/Contact'
-import Privacy from './pages/Privacy'
-import Faq from './pages/Faq'
-import Terms from './pages/Terms'
-import Shipping from './pages/Shipping'
-import ResetPassword from './pages/ResetPassword'
-import OrderTracking from './pages/OrderTracking'
-import Login from './pages/Login'
-import Account from './pages/Account'
-import Blog from './pages/Blog'
-import NewArrivals from './pages/NewArrivals'
-import Offers from './pages/Offers'
 import CookieNotice from './components/layout/CookieNotice'
 import PromoBanners from './components/layout/PromoBanners'
-import Unsubscribe from './pages/Unsubscribe'
 import { ToastProvider } from './context/ToastContext'
 import { AuthProvider } from './context/AuthContext'
 import { useLanguage } from './context/LanguageContext'
+
+const Home = lazy(() => import('./pages/Home'))
+const Shop = lazy(() => import('./pages/Shop'))
+const ProductDetails = lazy(() => import('./pages/ProductDetails'))
+const Cart = lazy(() => import('./pages/Cart'))
+const Checkout = lazy(() => import('./pages/Checkout'))
+const Wishlist = lazy(() => import('./pages/Wishlist'))
+const NotFound = lazy(() => import('./pages/NotFound'))
+const InformationPage = lazy(() => import('./pages/InformationPage'))
+const Contact = lazy(() => import('./pages/Contact'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Faq = lazy(() => import('./pages/Faq'))
+const Terms = lazy(() => import('./pages/Terms'))
+const Shipping = lazy(() => import('./pages/Shipping'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const OrderTracking = lazy(() => import('./pages/OrderTracking'))
+const Login = lazy(() => import('./pages/Login'))
+const Account = lazy(() => import('./pages/Account'))
+const Blog = lazy(() => import('./pages/Blog'))
+const NewArrivals = lazy(() => import('./pages/NewArrivals'))
+const Offers = lazy(() => import('./pages/Offers'))
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 
 function ScrollToTop() {
   const { pathname, search, hash } = useLocation()
@@ -45,6 +46,7 @@ function ScrollToTop() {
 }
 export default function App() {
   return <AuthProvider><ToastProvider><ScrollToTop /><Header /><PromoBanners />
+    <Suspense fallback={<main className="page-container" aria-live="polite">Po hapet faqja…</main>}>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/shop" element={<Shop />} />
@@ -71,9 +73,10 @@ export default function App() {
       <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/account" element={<Account />} />
       <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="*" element={<NotFound />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
     <Footer />
     <CookieNotice />
   </ToastProvider></AuthProvider>

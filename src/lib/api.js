@@ -26,7 +26,15 @@ export async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    throw new Error(data.error || `Request failed (${response.status})`)
+    const error = new Error(data.error || `Request failed (${response.status})`)
+    error.status = response.status
+
+    const expiredAdminSession = /authentication required|session|jwt|invalid token|invalid signature/i.test(data.error || '')
+    if (response.status === 401 && path.startsWith('/admin') && path !== '/admin/login' && expiredAdminSession) {
+      window.dispatchEvent(new Event('royal-admin-session-expired'))
+    }
+
+    throw error
   }
 
   return data

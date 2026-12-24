@@ -9,6 +9,7 @@ import {
 import { Link, useLocation, useParams } from 'react-router-dom'
 
 import { api } from '../lib/api'
+import { categories as catalogCategories } from '../data/products'
 import { useLanguage } from '../context/LanguageContext'
 import '../styles/pages.css'
 
@@ -494,11 +495,7 @@ function Collection({ type }) {
     setFailed(false)
 
     if (type === 'categories') {
-      setProducts(
-        ['Unaza', 'Qafore', 'Vathë', 'Byzylykë', 'Varëse'].map(name => ({
-          name
-        }))
-      )
+      setProducts(catalogCategories.slice(1).map(name => ({ name })))
 
       return () => {
         active = false

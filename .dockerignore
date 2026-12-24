@@ -1,6 +1,9 @@
 .git
 .env
 .env.*
+**/.env
+**/.env.*
+!**/.env.example
 server/.env
 server/.env.*
 node_modules

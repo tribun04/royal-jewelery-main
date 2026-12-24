@@ -7,6 +7,7 @@
     "start": "node index.js",
     "db:init": "node scripts/init-db.js",
     "db:seed": "node scripts/seed.js",
+    "catalog:import": "node scripts/import-catalog.js",
     "admin:create": "node scripts/create-admin.js",
     "db:check": "node check-db.js"
   },

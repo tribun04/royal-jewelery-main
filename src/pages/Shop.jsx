@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { useToast } from '../context/ToastContext'
 import ProductCard from '../components/products/ProductCard'
 import ConfiguratorFields, { defaultConfiguration, isCustomizableProduct } from '../components/products/ConfiguratorFields'
+import { normalizeDesignReference } from '../lib/productConfiguration'
 
 export default function Shop() {
   const { products, productsLoaded, productsError, reloadProducts, addToCart } = useStore()
@@ -23,6 +24,7 @@ export default function Shop() {
   const [configuration, setConfiguration] = useState(defaultConfiguration)
   const [customizerOpen, setCustomizerOpen] = useState(false)
   const [customStep, setCustomStep] = useState(0)
+  const [customizerError, setCustomizerError] = useState('')
   const category = params.get('category') || categories[0]
   const customizableProducts = products.filter(isCustomizableProduct)
   const customizationSteps = [
@@ -48,11 +50,33 @@ export default function Shop() {
   }, [products, selectedProductId])
 
   const selectedProduct = customizableProducts.find(product => product.id === selectedProductId)
-  const updateConfiguration = event => setConfiguration(current => ({ ...current, [event.target.name]: event.target.value }))
+  const updateConfiguration = event => {
+    setConfiguration(current => ({ ...current, [event.target.name]: event.target.value }))
+    if (event.target.name === 'designReference') setCustomizerError('')
+  }
+  const nextCustomStep = () => {
+    if (customStep === 2) {
+      try {
+        const designReference = normalizeDesignReference(configuration.designReference)
+        setConfiguration(current => ({ ...current, designReference }))
+      } catch {
+        setCustomizerError(t('referenceUrlError'))
+        return
+      }
+    }
+    setCustomizerError('')
+    setCustomStep(step => Math.min(step + 1, 3))
+  }
   const addConfiguredProduct = () => {
     if (!selectedProduct || selectedProduct.stock < 1) return
-    addToCart(selectedProduct, 1, configuration)
-    notify(t('customizerAdded'))
+    try {
+      const normalized = { ...configuration, designReference: normalizeDesignReference(configuration.designReference) }
+      addToCart(selectedProduct, 1, normalized)
+      setCustomizerError('')
+      notify(t('customizerAdded'))
+    } catch {
+      setCustomizerError(t('referenceUrlError'))
+    }
   }
   const filtered = useMemo(() => products
     .filter(product => (category === categories[0] || product.category === category) && `${product.name} ${product.category} ${product.material || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
@@ -79,7 +103,8 @@ export default function Shop() {
         <div className="customizer-wizard"><div className="customizer-wizard-head"><div><p className="eyebrow">{t('wizardEyebrow')} · {customStep + 1}/4</p><h3>{customizationSteps[customStep].title}</h3><p>{customizationSteps[customStep].description}</p></div><span className="wizard-count">0{customStep + 1}<i>/</i>04</span></div><ol className="wizard-progress" aria-label={t('customizerPersonalize')}>{customizationSteps.map((step, index) => <li key={step.title} className={index === customStep ? 'current' : index < customStep ? 'complete' : ''}><span>{index < customStep ? '✓' : `0${index + 1}`}</span><small>{wizardLabels[index]}</small></li>)}</ol>
           {!productsLoaded ? <div className="wizard-message">{t('customizerLoading')}</div> : productsError ? <div className="wizard-message" role="alert">{t('catalogError')}<button className="button-outline" onClick={() => reloadProducts()}>{t('retry')}</button></div> : customizableProducts.length === 0 ? <div className="wizard-message">{t('customizerUnavailable')}</div> : <>
             <div className="wizard-fields">{customStep === 0 && <label className="config-product-select">{t('baseProductLabel')}<select value={selectedProduct?.id || ''} onChange={event => setSelectedProductId(event.target.value)}>{customizableProducts.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>}{customStep === 1 && <ConfiguratorFields value={configuration} onChange={updateConfiguration} fields={['chainLength', 'material', 'pendant']}/>}{customStep === 2 && <ConfiguratorFields value={configuration} onChange={updateConfiguration} fields={['designNote', 'designReference']}/>}{customStep === 3 && <div className="customizer-review"><div><span>{t('reviewProduct')}</span><b>{selectedProduct?.name}</b></div><div><span>{t('reviewLength')}</span><b>{configuration.chainLength}</b></div><div><span>{t('reviewMaterial')}</span><b>{configValue('material', configuration.material)}</b></div><div><span>{t('reviewPendant')}</span><b>{configValue('pendant', configuration.pendant)}</b></div>{configuration.designNote && <div><span>{t('reviewNote')}</span><b>{configuration.designNote}</b></div>}{configuration.designReference && <div><span>{t('reviewReference')}</span><b className="review-reference">{configuration.designReference}</b></div>}<div className="review-price"><span>{t('basePrice')}</span><strong>{formatPrice(selectedProduct?.price || 0)}</strong></div><small>{t('customizerOrderNote')}</small></div>}</div>
-            <div className="wizard-actions">{customStep > 0 ? <button className="wizard-back" onClick={() => setCustomStep(step => step - 1)}><ArrowLeft size={15}/> {t('wizardBack')}</button> : <span className="wizard-hint">{t('wizardHint')}</span>}{customStep < customizationSteps.length - 1 ? <button className="button-dark" onClick={() => setCustomStep(step => Math.min(step + 1, 3))}>{t('wizardNext')} <ArrowRight size={15}/></button> : <button className="button-dark" disabled={!selectedProduct || selectedProduct.stock < 1} onClick={addConfiguredProduct}>{t('addDesignToCart')} <ArrowRight size={15}/></button>}</div>
+            {customizerError && <p className="wizard-message" role="alert">{customizerError}</p>}
+            <div className="wizard-actions">{customStep > 0 ? <button className="wizard-back" onClick={() => setCustomStep(step => step - 1)}>{t('wizardBack')} <ArrowLeft size={15}/></button> : <span className="wizard-hint">{t('wizardHint')}</span>}{customStep < customizationSteps.length - 1 ? <button className="button-dark" onClick={nextCustomStep}>{t('wizardNext')} <ArrowRight size={15}/></button> : <button className="button-dark" disabled={!selectedProduct || selectedProduct.stock < 1} onClick={addConfiguredProduct}>{t('addDesignToCart')} <ArrowRight size={15}/></button>}</div>
           </>}
         </div>
       </section>}

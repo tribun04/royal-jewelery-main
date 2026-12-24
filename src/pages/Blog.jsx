@@ -19,7 +19,7 @@ import {
 import { api } from '../lib/api'
 import { useLanguage } from '../context/LanguageContext'
 
-const SITE_URL = 'https://lunar-saddlebrown-squirrel-73.hostingersite.com'
+const SITE_URL = import.meta.env.VITE_SITE_URL || window.location.origin
 const SITE_NAME = 'Royal Jewelry'
 
 const translations = {
@@ -173,6 +173,10 @@ function formatDate(date, language) {
 function getReadingTime(content = '') {
   const words = cleanText(content).split(/\s+/).filter(Boolean).length
   return Math.max(1, Math.ceil(words / 200))
+}
+
+function isPublished(post) {
+  return post?.published === true || post?.published === 1 || post?.published === '1'
 }
 
 function ArticleSEO({ post, language }) {
@@ -417,7 +421,7 @@ export default function Blog() {
             ? response.data
             : []
 
-      setPosts(data.filter(post => post?.published === true))
+      setPosts(data.filter(isPublished))
     } catch (err) {
       console.error('Blog loading error:', err)
       setError(true)
@@ -431,7 +435,7 @@ export default function Blog() {
   }, [])
 
   const publishedPosts = useMemo(
-    () => posts.filter(post => post.published === true),
+    () => posts.filter(isPublished),
     [posts]
   )
 

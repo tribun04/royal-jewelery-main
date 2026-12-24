@@ -19,7 +19,7 @@ export function emailConfiguration() {
 }
 
 export function unsubscribeUrl(email) {
-  const token = jwt.sign({ email, purpose: 'newsletter-unsubscribe' }, process.env.JWT_SECRET, { expiresIn: '365d' })
+  const token = jwt.sign({ email, purpose: 'newsletter-unsubscribe' }, process.env.JWT_SECRET, { expiresIn: '365d', issuer: 'royal-jewelry' })
   const frontend = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',')[0].trim().replace(/\/$/, '')
   return `${frontend}/unsubscribe?token=${encodeURIComponent(token)}`
 }
@@ -104,11 +104,18 @@ async function sendSmtp({ to, subject, html }) {
 export async function sendEmail({ to, subject, html }) {
   if (!emailConfigured()) return false
   if (smtpConfigured()) return sendSmtp({ to, subject, html })
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to, subject, html })
-  })
+  let response
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to, subject, html }),
+      signal: AbortSignal.timeout(15000)
+    })
+  } catch (error) {
+    error.status = 503
+    throw error
+  }
   if (!response.ok) {
     const detail = await response.text()
     const error = new Error(`Email provider rejected the message (${response.status}).`)

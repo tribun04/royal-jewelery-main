@@ -52,6 +52,7 @@ const translations = {
     backLogin: 'Back to sign in',
     resetSuccess: 'If an account exists with this email, you will receive password reset instructions.',
     resetError: 'Unable to send reset instructions. Please try again.',
+    openResetLink: 'Open the local reset page',
   },
 
   de: {
@@ -85,6 +86,7 @@ const translations = {
     backLogin: 'Zurück zur Anmeldung',
     resetSuccess: 'Wenn ein Konto mit dieser E-Mail existiert, erhältst du Anweisungen zum Zurücksetzen.',
     resetError: 'Die Anweisungen konnten nicht gesendet werden. Bitte versuche es erneut.',
+    openResetLink: 'Lokale Reset-Seite öffnen',
   },
 
   fr: {
@@ -118,6 +120,7 @@ const translations = {
     backLogin: 'Retour à la connexion',
     resetSuccess: 'Si un compte existe avec cet e-mail, vous recevrez les instructions de réinitialisation.',
     resetError: 'Impossible d’envoyer les instructions. Veuillez réessayer.',
+    openResetLink: 'Ouvrir la page locale de réinitialisation',
   },
 
   sq: {
@@ -151,6 +154,7 @@ const translations = {
     backLogin: 'Kthehu te hyrja',
     resetSuccess: 'Nëse ekziston një llogari me këtë email, do të marrësh udhëzimet për ndryshimin e fjalëkalimit.',
     resetError: 'Nuk mund të dërgohen udhëzimet. Provo përsëri.',
+    openResetLink: 'Hap faqen lokale për ndryshimin e fjalëkalimit',
   }
 }
 
@@ -179,6 +183,7 @@ export default function Login({ mode = 'login' }) {
   const [resetBusy, setResetBusy] = useState(false)
   const [resetMessage, setResetMessage] = useState('')
   const [resetError, setResetError] = useState('')
+  const [resetUrl, setResetUrl] = useState('')
 
   const change = e => {
     setForm(f => ({
@@ -227,6 +232,7 @@ export default function Login({ mode = 'login' }) {
     setResetBusy(true)
     setResetMessage('')
     setResetError('')
+    setResetUrl('')
 
     try {
       const API_BASE =
@@ -255,6 +261,7 @@ export default function Login({ mode = 'login' }) {
       }
 
       setResetMessage(data.message || t.resetSuccess)
+      setResetUrl(data.resetUrl || '')
     } catch (err) {
       setResetError(err.message || t.resetError)
     } finally {
@@ -455,6 +462,7 @@ export default function Login({ mode = 'login' }) {
                         setError('')
                         setResetMessage('')
                         setResetError('')
+                        setResetUrl('')
                       }}
                       className="text-[11px] font-medium text-[#a47b4d] underline-offset-4 transition hover:text-[#29251f] hover:underline"
                     >
@@ -551,6 +559,15 @@ export default function Login({ mode = 'login' }) {
                     </p>
                   )}
 
+                  {resetUrl && (
+                    <a
+                      href={resetUrl}
+                      className="block border border-[#e9e3d9] bg-white px-3 py-3 text-center text-xs font-semibold text-[#a47b4d] underline underline-offset-4"
+                    >
+                      {t.openResetLink}
+                    </a>
+                  )}
+
                   {resetError && (
                     <p
                       role="alert"
@@ -575,6 +592,7 @@ export default function Login({ mode = 'login' }) {
                       setForgotMode(false)
                       setResetMessage('')
                       setResetError('')
+                      setResetUrl('')
                     }}
                     className="w-full py-2 text-xs text-[#898176] transition hover:text-[#a47b4d]"
                   >

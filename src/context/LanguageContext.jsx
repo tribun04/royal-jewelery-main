@@ -5,9 +5,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 const LanguageContext = createContext(null)
 
 const productLabels = {
-  en: { offerBadge: 'Offer', newBadge: 'New', bestsellerBadge: 'Bestseller', outOfStock: 'Out of stock' },
-  de: { offerBadge: 'Angebot', newBadge: 'Neu', bestsellerBadge: 'Bestseller', outOfStock: 'Nicht auf Lager' },
-  fr: { offerBadge: 'Offre', newBadge: 'Nouveau', bestsellerBadge: 'Meilleure vente', outOfStock: 'Épuisé' }
+  en: { offerBadge: 'Offer', newBadge: 'New', bestsellerBadge: 'Bestseller', outOfStock: 'Out of stock', referenceUrlError: 'Enter a valid image link or leave the reference field empty.' },
+  de: { offerBadge: 'Angebot', newBadge: 'Neu', bestsellerBadge: 'Bestseller', outOfStock: 'Nicht auf Lager', referenceUrlError: 'Gib einen gültigen Bildlink ein oder lasse das Referenzfeld leer.' },
+  fr: { offerBadge: 'Offre', newBadge: 'Nouveau', bestsellerBadge: 'Meilleure vente', outOfStock: 'Épuisé', referenceUrlError: 'Saisissez un lien d’image valide ou laissez le champ vide.' }
 }
 
 const shopCopy = {
@@ -90,7 +90,7 @@ const messages = {
     navHome: 'Home', navCollection: 'Collection', navNew: 'New arrivals', navAbout: 'About us',
     announcement: 'FREE SHIPPING ON ORDERS OVER €100 · TIMELESS ELEGANCE', wishlist: 'Wishlist', cart: 'Shopping bag',
     footerAbout: 'Carefully selected jewellery for moments worth remembering.', explore: 'EXPLORE', service: 'SERVICE', information: 'INFORMATION',
-    categories: 'Rings|Necklaces|Pendants|Bracelets|Earrings', all: 'All', search: 'Search products...',
+    categories: 'Rings|Necklaces|Pendants|Bracelets|Earrings|Sets', all: 'All', search: 'Search products...',
     shop: 'Our collection', shopIntro: 'Selected pieces to express your style.', recommended: 'Recommended', lowHigh: 'Price: low to high', highLow: 'Price: high to low', products: 'products',
     addCart: 'Add to bag', addedCart: 'Item added to your bag', collection: 'Discover the collection', favorites: 'Your favorites', viewAll: 'View all',
     freeShipping: 'Free shipping', continueShopping: 'Continue shopping', subtotal: 'Subtotal', shipping: 'Shipping', total: 'Total', free: 'Free',
@@ -106,7 +106,7 @@ const messages = {
     navHome: 'Startseite', navCollection: 'Kollektion', navNew: 'Neuheiten', navAbout: 'Über uns',
     announcement: 'KOSTENLOSER VERSAND AB 100 € · ZEITLOSE ELEGANZ', wishlist: 'Merkliste', cart: 'Warenkorb',
     footerAbout: 'Sorgfältig ausgewählter Schmuck für unvergessliche Momente.', explore: 'ENTDECKEN', service: 'SERVICE', information: 'INFORMATIONEN',
-    categories: 'Ringe|Halsketten|Anhänger|Armbänder|Ohrringe', all: 'Alle', search: 'Produkte suchen...',
+    categories: 'Ringe|Halsketten|Anhänger|Armbänder|Ohrringe|Sets', all: 'Alle', search: 'Produkte suchen...',
     shop: 'Unsere Kollektion', shopIntro: 'Ausgewählte Stücke, die Ihren Stil zum Ausdruck bringen.', recommended: 'Empfohlen', lowHigh: 'Preis: aufsteigend', highLow: 'Preis: absteigend', products: 'Produkte',
     addCart: 'In den Warenkorb', addedCart: 'Zum Warenkorb hinzugefügt', collection: 'Kollektion entdecken', favorites: 'Ihre Favoriten', viewAll: 'Alle ansehen',
     freeShipping: 'Kostenloser Versand', continueShopping: 'Weiter einkaufen', subtotal: 'Zwischensumme', shipping: 'Versand', total: 'Gesamt', free: 'Kostenlos',
@@ -122,7 +122,7 @@ const messages = {
     navHome: 'Accueil', navCollection: 'Collection', navNew: 'Nouveautés', navAbout: 'À propos',
     announcement: 'LIVRAISON OFFERTE DÈS 100 € · ÉLÉGANCE INTEMPORELLE', wishlist: 'Favoris', cart: 'Panier',
     footerAbout: 'Des bijoux soigneusement sélectionnés pour les moments inoubliables.', explore: 'DÉCOUVRIR', service: 'SERVICE', information: 'INFORMATIONS',
-    categories: 'Bagues|Colliers|Pendentifs|Bracelets|Boucles d’oreilles', all: 'Tout', search: 'Rechercher un produit...',
+    categories: 'Bagues|Colliers|Pendentifs|Bracelets|Boucles d’oreilles|Parures', all: 'Tout', search: 'Rechercher un produit...',
     shop: 'Notre collection', shopIntro: 'Des pièces choisies pour exprimer votre style.', recommended: 'Recommandés', lowHigh: 'Prix : croissant', highLow: 'Prix : décroissant', products: 'produits',
     addCart: 'Ajouter au panier', addedCart: 'Article ajouté au panier', collection: 'Découvrir la collection', favorites: 'Vos favoris', viewAll: 'Tout voir',
     freeShipping: 'Livraison offerte', continueShopping: 'Continuer vos achats', subtotal: 'Sous-total', shipping: 'Livraison', total: 'Total', free: 'Offerte',

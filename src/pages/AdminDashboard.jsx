@@ -33,12 +33,18 @@ export default function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState('')
   const [offerPrices, setOfferPrices] = useState({}), [postForm, setPostForm] = useState(emptyPost), [editingPost, setEditingPost] = useState('')
 
-  function logout() {
+  function logout(message = '') {
     localStorage.removeItem('royal-token')
     setToken('')
     setOverview(null)
-    setError('')
+    setError(message)
   }
+
+  useEffect(() => {
+    const handleExpiredSession = () => logout('Sesioni i administratorit ka skaduar. Hyni përsëri.')
+    window.addEventListener('royal-admin-session-expired', handleExpiredSession)
+    return () => window.removeEventListener('royal-admin-session-expired', handleExpiredSession)
+  }, [])
 
   const reload = useCallback(async () => {
     const results = await Promise.allSettled([
@@ -62,7 +68,9 @@ export default function AdminDashboard() {
     if (failed) {
       const message = failed.reason?.message || 'Gabim gjatë ngarkimit të të dhënave.'
       setError(message)
-      if (/auth|session/i.test(message)) logout()
+      if (failed.reason?.status === 401 || /auth|session/i.test(message)) {
+        logout('Sesioni i administratorit ka skaduar. Hyni përsëri.')
+      }
     }
   }, [])
 
@@ -395,8 +403,8 @@ function SecurityCenter() {
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' }), [logs, setLogs] = useState([]), [error, setError] = useState(''), [saved, setSaved] = useState(false), [busy, setBusy] = useState(false)
   const reload = useCallback(async () => { const result = await api('/admin/audit-logs'); setLogs(asArray(result?.logs)) }, [])
   useEffect(() => { reload().catch(err => setError(err.message)) }, [reload])
-  async function changePassword(event) { event.preventDefault(); setBusy(true); setError(''); setSaved(false); if (form.newPassword !== form.confirmPassword) { setError('Fjalëkalimet e reja nuk përputhen.'); setBusy(false); return } try { await api('/admin/password', { method: 'PUT', body: JSON.stringify({ currentPassword: form.currentPassword, newPassword: form.newPassword }) }); setForm({ currentPassword: '', newPassword: '', confirmPassword: '' }); setSaved(true); await reload() } catch (err) { setError(err.message) } finally { setBusy(false) } }
-  return <><div className="admin-panel"><h2>Ndrysho fjalëkalimin</h2><p className="admin-help">Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere, një shkronjë të vogël, një të madhe dhe një numër.</p><form className="admin-product-form" onSubmit={changePassword}><label>Fjalëkalimi aktual<input required type="password" autoComplete="current-password" value={form.currentPassword} onChange={event => setForm({ ...form, currentPassword: event.target.value })} /></label><label>Fjalëkalimi i ri<input required minLength="12" type="password" autoComplete="new-password" value={form.newPassword} onChange={event => setForm({ ...form, newPassword: event.target.value })} /></label><label>Konfirmo fjalëkalimin<input required minLength="12" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={event => setForm({ ...form, confirmPassword: event.target.value })} /></label>{error && <p className="admin-error field-full" role="alert">{error}</p>}{saved && <p className="admin-help field-full" role="status">Fjalëkalimi u ndryshua.</p>}<button className="button-dark" disabled={busy}>{busy ? 'Duke ruajtur…' : 'Ndrysho fjalëkalimin'}</button></form></div><div className="admin-panel"><h2>Historiku i veprimeve ({logs.length})</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>DATA</th><th>ADMINISTRATORI</th><th>VEPRIMI</th><th>SEKSIONI</th><th>ID</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td>{log.createdAt ? new Date(log.createdAt).toLocaleString() : '—'}</td><td>{log.admin?.email || '—'}</td><td>{log.action}</td><td>{log.entity}</td><td>{log.entityId || '—'}</td></tr>)}</tbody></table></div></div></>
+  async function changePassword(event) { event.preventDefault(); setBusy(true); setError(''); setSaved(false); if (form.newPassword !== form.confirmPassword) { setError('Fjalëkalimet e reja nuk përputhen.'); setBusy(false); return } try { const result = await api('/admin/password', { method: 'PUT', body: JSON.stringify({ currentPassword: form.currentPassword, newPassword: form.newPassword }) }); if (result?.token) localStorage.setItem('royal-token', result.token); setForm({ currentPassword: '', newPassword: '', confirmPassword: '' }); setSaved(true); await reload() } catch (err) { setError(err.message) } finally { setBusy(false) } }
+  return <><div className="admin-panel"><h2>Ndrysho fjalëkalimin</h2><p className="admin-help">Fjalëkalimi i ri duhet të ketë të paktën 12 karaktere, një shkronjë të vogël, një të madhe dhe një numër.</p><form className="admin-product-form" onSubmit={changePassword}><label>Fjalëkalimi aktual<input required type="password" autoComplete="current-password" value={form.currentPassword} onChange={event => setForm({ ...form, currentPassword: event.target.value })} /></label><label>Fjalëkalimi i ri<input required minLength="12" type="password" autoComplete="new-password" value={form.newPassword} onChange={event => setForm({ ...form, newPassword: event.target.value })} /></label><label>Konfirmo fjalëkalimin<input required minLength="12" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={event => setForm({ ...form, confirmPassword: event.target.value })} /></label>{error && <p className="admin-error field-full" role="alert">{error}</p>}{saved && <p className="admin-help field-full" role="status">Fjalëkalimi u ndryshua.</p>}<button className="button-dark" disabled={busy}>{busy ? 'Duke ruajtur…' : 'Ndrysho fjalëkalimin'}</button></form></div><div className="admin-panel"><h2>Historiku i veprimeve ({logs.length})</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>DATA</th><th>ADMINISTRATORI</th><th>VEPRIMI</th><th>SEKSIONI</th><th>ID</th></tr></thead><tbody>{logs.map(log => <tr key={log.id}><td>{log.createdAt ? new Date(log.createdAt).toLocaleString() : '—'}</td><td>{log.adminEmail || '—'}</td><td>{log.action}</td><td>{log.entity}</td><td>{log.entityId || '—'}</td></tr>)}</tbody></table></div></div></>
 }
 function EmailIntegration() {
   const [status, setStatus] = useState(null), [error, setError] = useState(''), [sending, setSending] = useState(false), [sentTo, setSentTo] = useState('')
@@ -623,7 +631,7 @@ function BlogTable({ posts, onEdit, onDelete, onPublish }) {
 const orderTransitions = { PENDING: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['PROCESSING', 'CANCELLED'], PROCESSING: ['SHIPPED', 'CANCELLED'], SHIPPED: ['DELIVERED'], DELIVERED: ['REFUNDED'], CANCELLED: [], REFUNDED: [] }
 function orderItemDescription(item) { let configuration = ''; if (item.configuration) { try { const value = typeof item.configuration === 'string' ? JSON.parse(item.configuration) : item.configuration; configuration = [value.chainLength, value.material, value.pendant, value.designNote, value.designReference].filter(Boolean).join(' · ') } catch {} } return `${item.quantity} × ${item.name}${configuration ? ` — ${configuration}` : ''}` }
 function OrderTable({ orders, onStatus, onPayment, onShipment }) {
-  return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>POROSIA</th><th>KLIENTI</th><th>TOTALI</th><th>STATUSI</th><th>PAGESA</th><th>PËRDITËSO</th><th>DËRGESA / GJURMIMI</th></tr></thead><tbody>{asArray(orders).map(order => <OrderRow key={order.id} order={order} onStatus={onStatus} onPayment={onPayment} onShipment={onShipment} />)}</tbody></table></div>
+  return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>POROSIA</th><th>KLIENTI</th><th>TOTALI</th><th>STATUSI</th><th>PAGESA</th><th>PËRDITËSO</th><th>DËRGESA / GJURMIMI</th></tr></thead><tbody>{asArray(orders).length ? asArray(orders).map(order => <OrderRow key={order.id} order={order} onStatus={onStatus} onPayment={onPayment} onShipment={onShipment} />) : <tr><td colSpan={7} className="admin-help">Ende nuk ka porosi. Porosite e reja do te shfaqen ketu.</td></tr>}</tbody></table></div>
 }
 function OrderRow({ order, onStatus, onPayment, onShipment }) {
   const [courier, setCourier] = useState(order.shipment?.courier || '')

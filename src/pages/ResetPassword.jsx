@@ -19,7 +19,7 @@ export default function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => token ? '' : 'Reset link is missing. Request a new link from the sign-in page.')
   const [success, setSuccess] = useState(false)
 
   async function handleSubmit(e) {
@@ -50,7 +50,7 @@ export default function ResetPassword() {
         body: JSON.stringify({ token, password })
       })
 
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
 
       if (!response.ok) {
         throw new Error(data.error || 'Unable to reset password.')

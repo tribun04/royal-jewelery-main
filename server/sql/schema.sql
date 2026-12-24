@@ -3,6 +3,7 @@ CREATE TABLE `AdminUser` (
     `id` VARCHAR(191) NOT NULL,
     `email` VARCHAR(191) NOT NULL,
     `passwordHash` VARCHAR(191) NOT NULL,
+    `tokenVersion` INTEGER NOT NULL DEFAULT 0,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     UNIQUE INDEX `AdminUser_email_key`(`email`),
@@ -71,7 +72,7 @@ CREATE TABLE `Product` (
     `barcode` VARCHAR(191) NULL,
     `slug` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
-    `description` VARCHAR(191) NOT NULL,
+    `description` MEDIUMTEXT NOT NULL,
     `categoryId` VARCHAR(191) NOT NULL,
     `material` VARCHAR(191) NULL,
     `purity` VARCHAR(191) NULL,
@@ -175,7 +176,7 @@ CREATE TABLE `Order` (
     `phone` VARCHAR(191) NOT NULL,
     `city` VARCHAR(191) NOT NULL,
     `address` VARCHAR(191) NOT NULL,
-    `note` VARCHAR(191) NULL,
+    `note` TEXT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     UNIQUE INDEX `Order_orderNumber_key`(`orderNumber`),
@@ -195,7 +196,7 @@ CREATE TABLE `OrderItem` (
     `unitPrice` INTEGER NOT NULL,
     `quantity` INTEGER NOT NULL,
     `variant` VARCHAR(191) NULL,
-    `configuration` VARCHAR(191) NULL,
+    `configuration` TEXT NULL,
 
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -205,8 +206,8 @@ CREATE TABLE `BlogPost` (
     `id` VARCHAR(191) NOT NULL,
     `title` VARCHAR(191) NOT NULL,
     `slug` VARCHAR(191) NOT NULL,
-    `excerpt` VARCHAR(191) NOT NULL,
-    `content` VARCHAR(191) NOT NULL,
+    `excerpt` TEXT NOT NULL,
+    `content` MEDIUMTEXT NOT NULL,
     `imageUrl` VARCHAR(191) NULL,
     `published` BOOLEAN NOT NULL DEFAULT false,
     `seoTitle` VARCHAR(191) NULL,
@@ -318,13 +319,14 @@ CREATE TABLE `Notification` (
     `status` VARCHAR(191) NOT NULL DEFAULT 'queued',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `Notification_email_type_key`(`email`, `type`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
 CREATE TABLE `StoreSetting` (
     `key` VARCHAR(191) NOT NULL,
-    `value` VARCHAR(191) NOT NULL,
+    `value` LONGTEXT NOT NULL,
     `updatedAt` DATETIME(3) NOT NULL,
 
     PRIMARY KEY (`key`)
@@ -335,7 +337,7 @@ CREATE TABLE `ContactMessage` (
     `id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `email` VARCHAR(191) NOT NULL,
-    `message` VARCHAR(191) NOT NULL,
+    `message` TEXT NOT NULL,
     `status` VARCHAR(191) NOT NULL DEFAULT 'new',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 

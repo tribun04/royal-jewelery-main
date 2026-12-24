@@ -11,11 +11,13 @@ RUN npm run build:frontend
 FROM node:22-slim AS runtime
 WORKDIR /app/server
 ENV NODE_ENV=production
+ENV PORT=8080
 COPY server/package.json server/package-lock.json ./
 RUN npm ci
 COPY server/index.js ./index.js
 COPY server/src ./src
 COPY server/scripts ./scripts
+COPY server/data ./data
 COPY server/sql ./sql
 COPY --from=build /app/dist /app/dist
 EXPOSE 8080
